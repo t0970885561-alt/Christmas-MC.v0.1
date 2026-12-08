@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d2e24">
+<title>聖誕禮物｜主持人秘密開箱版</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --green-deep: #09271f;
+    --green-mid: #123d32;
+    --red-main: #c92a37;
+    --red-dark: #8c1923;
+    --gold-light: #fae4a7;
+    --gold-main: #f4d58a;
+    --cream: #fff8e9;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", sans-serif;
+    color: var(--cream);
+    background: radial-gradient(circle at 50% 10%, #245c48 0%, #123d32 45%, #071e17 100%);
+    overflow-x: hidden;
+    touch-action: manipulation;
+  }
+
+  /* 背景飄雪畫布 */
+  #snow-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  @keyframes modalPop {
+    from { opacity: 0; transform: scale(0.92); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .modal-pop {
+    animation: modalPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes diceSpin {
+    0%   { transform: rotate(0deg) scale(1); }
+    25%  { transform: rotate(15deg) scale(1.08); }
+    50%  { transform: rotate(-15deg) scale(0.95); }
+    75%  { transform: rotate(10deg) scale(1.05); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+
+  .dice-rolling {
+    animation: diceSpin 0.45s ease-in-out infinite;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+<!-- 全螢幕防偷窺聖誕布幕 -->
+<div id="privacy-curtain" class="fixed inset-0 z-[80] hidden flex-col items-center justify-center bg-gradient-to-b from-[#0a291f] to-[#05140f] text-center p-6 cursor-pointer select-none">
+  <div class="text-6xl mb-4 animate-bounce">🎄🎁</div>
+  <h2 class="text-2xl font-black text-[#f4d58a] tracking-wider">防偷窺遮蔽中</h2>
+  <p class="text-sm text-[#c6dad0] mt-2 leading-relaxed">螢幕已暫時隱藏，避免旁邊玩家看到禮物內容</p>
+  <div class="mt-6 px-5 py-2.5 rounded-full bg-[#f4d58a]/15 border border-[#f4d58a]/50 text-[#f4d58a] text-xs font-extrabold">
+    👆 點擊畫面任意處解除遮蔽
+  </div>
+</div>
+
+<!-- 主容器 -->
+<div class="relative z-10 min-h-screen flex items-start justify-center px-3 py-4 sm:py-6">
+  <div class="w-full max-w-lg rounded-3xl bg-[#07221a]/82 border border-[#f4d58a]/45 shadow-2xl backdrop-blur-md p-4 sm:p-5">
+
+    <!-- 頂部標題與音效配樂開關 -->
+    <header class="flex items-start justify-between gap-2 pb-3 border-b border-[#f4d58a]/25">
+      <div>
+        <div class="text-[11px] font-extrabold tracking-[0.2em] text-[#f4d58a]">👑 HOST CONTROL ✦</div>
+        <h1 class="text-xl sm:text-2xl font-black text-[#fff8e9] drop-shadow mt-0.5">聖誕禮物・主持人開箱</h1>
+        <p class="text-xs text-[#c6dad0] mt-0.5">支援 2–15 人・骰子點數與編號自動同步</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="bgm-btn" class="px-2.5 py-2 rounded-xl bg-[#09271f]/85 border border-[#f4d58a]/40 text-[#f4d58a] text-xs font-extrabold active:scale-95 transition" title="聖誕背景配樂">
+          🎵 配樂 關
+        </button>
+        <button type="button" id="sound-btn" class="w-9 h-9 rounded-xl bg-[#09271f]/85 border border-[#f4d58a]/40 text-base flex items-center justify-center active:scale-95 transition" title="音效開關" aria-label="切換音效">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- 派對房號與雲端連線設定列 -->
+    <section class="mt-3.5 bg-[#09271f]/75 border border-[#f4d58a]/30 rounded-2xl p-3">
+      <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+        <div class="flex items-center gap-1.5 text-xs font-bold text-[#f4d58a]">
+          <span>🏠 派對房號</span>
+          <button type="button" id="sync-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 active:scale-95 transition">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>連線中…
+          </button>
+        </div>
+        <button type="button" id="copy-player-link-btn" class="text-[11px] font-black px-2.5 py-1 rounded-full bg-[#f4d58a] text-[#2b1f08] shadow active:scale-95 transition">
+          🔗 複製玩家上傳連結
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="text" id="room-input" maxlength="16" placeholder="輸入自訂房號" class="flex-1 min-w-0 rounded-xl bg-[#fff8e9] text-[#09271f] font-black text-sm px-3 py-2 outline-none border-2 border-transparent focus:border-[#f4d58a] uppercase tracking-wider">
+        <button type="button" id="switch-room-btn" class="px-3.5 py-2 rounded-xl bg-[#b52d3a] text-white font-extrabold text-xs shadow active:scale-95 transition whitespace-nowrap">
+          切換房間
+        </button>
+      </div>
+      <!-- 單機模式引導 -->
+      <div id="cloud-guide-bar" class="hidden mt-2.5 pt-2.5 border-t border-[#f4d58a]/20 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-amber-200 leading-snug">📱 目前為本機模式（多支手機連線請點右側設定）</span>
+        <button type="button" id="open-cloud-setup-btn" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#f4d58a] text-[#2b1f08] font-black text-[11px] shadow active:scale-95 transition">
+          ☁️ 連線設定
+        </button>
+      </div>
+    </section>
+
+    <!-- 置頂防偷窺、隨機抽號與手動同步控制列 -->
+    <div class="sticky top-2 z-20 grid grid-cols-12 gap-2 mt-4 mb-3.5 p-2 rounded-2xl bg-[#09271f]/95 border border-[#f4d58a]/45 shadow-lg">
+      <button type="button" id="privacy-curtain-btn" class="col-span-5 py-2.5 px-2 rounded-xl bg-gradient-to-r from-[#d13846] to-[#9c202c] text-white font-black text-xs shadow active:scale-95 transition">
+        🙈 防偷窺遮蔽
+      </button>
+      <button type="button" id="host-dice-btn" class="col-span-5 py-2.5 px-2 rounded-xl bg-gradient-to-r from-[#f7dc8e] to-[#e5be67] text-[#2b1f08] font-black text-xs shadow active:scale-95 transition">
+        🎲 抽號 (1–8)
+      </button>
+      <button type="button" id="refresh-btn" class="col-span-2 py-2.5 px-1 rounded-xl bg-[#f4d58a]/15 border border-[#f4d58a]/40 text-[#f4d58a] font-black text-sm active:scale-95 transition" title="立即更新禮物狀態" aria-label="立即更新">
+        🔄
+      </button>
+    </div>
+
+    <!-- 玩家人數設定與進度摘要（2–15 人，骰子點數連動） -->
+    <section class="mb-3.5 p-3.5 rounded-2xl bg-[#09271f]/80 border border-[#f4d58a]/30 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-xs font-extrabold text-[#f4d58a]">
+            👥 派對人數 <span class="text-[10px] font-bold text-[#c6dad0]">(2–15 人)</span>
+          </div>
+          <div id="dice-sync-hint" class="text-[11px] font-bold text-emerald-300 mt-0.5">
+            🎲 骰子點數自動對應：1–8 號
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="slot-minus" class="w-9 h-9 rounded-xl bg-[#fff8e9]/15 text-[#f4d58a] font-black text-lg active:scale-90 disabled:opacity-35 disabled:cursor-not-allowed transition" aria-label="減少人數">−</button>
+          <span id="host-slot-val" class="w-12 text-center font-black text-base text-[#f4d58a]">8 人</span>
+          <button type="button" id="slot-plus" class="w-9 h-9 rounded-xl bg-[#fff8e9]/15 text-[#f4d58a] font-black text-lg active:scale-90 disabled:opacity-35 disabled:cursor-not-allowed transition" aria-label="增加人數">＋</button>
+        </div>
+      </div>
+
+      <!-- 快速人數切換按鈕 -->
+      <div class="grid grid-cols-5 gap-1.5">
+        <button type="button" data-preset-slots="6" class="preset-slot-btn py-1.5 rounded-xl text-[11px] font-extrabold border border-[#f4d58a]/30 bg-white/5 text-[#d4e6dc] active:scale-95 transition">6 人</button>
+        <button type="button" data-preset-slots="8" class="preset-slot-btn py-1.5 rounded-xl text-[11px] font-extrabold border border-[#f4d58a]/30 bg-white/5 text-[#d4e6dc] active:scale-95 transition">8 人</button>
+        <button type="button" data-preset-slots="10" class="preset-slot-btn py-1.5 rounded-xl text-[11px] font-extrabold border border-[#f4d58a]/30 bg-white/5 text-[#d4e6dc] active:scale-95 transition">10 人</button>
+        <button type="button" data-preset-slots="12" class="preset-slot-btn py-1.5 rounded-xl text-[11px] font-extrabold border border-[#f4d58a]/30 bg-white/5 text-[#d4e6dc] active:scale-95 transition">12 人</button>
+        <button type="button" data-preset-slots="15" class="preset-slot-btn py-1.5 rounded-xl text-[11px] font-extrabold border border-[#f4d58a]/30 bg-white/5 text-[#d4e6dc] active:scale-95 transition">15 人</button>
+      </div>
+
+      <!-- 上傳與查看進度 -->
+      <div class="flex items-center justify-between text-xs font-bold text-[#d4e6dc] pt-2 border-t border-[#f4d58a]/15">
+        <span>🎁 已上傳 <strong id="uploaded-count" class="text-[#f4d58a] text-sm">0</strong> / <span id="total-slots-text">8</span> 份禮物</span>
+        <span>已查看：<strong id="viewed-count" class="text-emerald-300 text-sm">0</strong> 份</span>
+      </div>
+    </section>
+
+    <!-- 主持人選號格線 (支援 2–15 位玩家) -->
+    <section id="host-gift-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <!-- 由 JS 動態渲染 -->
+    </section>
+
+    <!-- 主持人房間設定與管理 -->
+    <section class="mt-5 pt-4 border-t border-[#f4d58a]/20 space-y-3">
+      <div class="text-xs font-extrabold text-[#f4d58a]">⚙️ 房間進階管理</div>
+      <div class="p-3.5 rounded-2xl bg-[#09271f]/80 border border-[#f4d58a]/25">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="reset-viewed-btn" class="py-2.5 px-2 rounded-xl bg-[#f4d58a]/20 border border-[#f4d58a]/40 text-[#f4d58a] text-xs font-extrabold active:scale-95 transition">
+            🔄 重設「已查看」
+          </button>
+          <button type="button" id="clear-room-btn" class="py-2.5 px-2 rounded-xl bg-[#b52d3a]/25 border border-[#b52d3a]/60 text-red-200 text-xs font-extrabold active:scale-95 transition">
+            🗑️ 清空整個房間
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- 主持人隨機抽號骰子彈窗 (1–N 依人數) -->
+<div id="host-dice-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+  <div class="w-full max-w-xs rounded-3xl bg-gradient-to-b from-[#174836] to-[#0b241a] border-2 border-[#f4d58a] p-5 text-center shadow-2xl modal-pop">
+    <div class="flex items-center justify-between mb-2">
+      <span id="host-dice-title" class="text-xs font-black text-[#f4d58a]">🎲 幸運抽號骰（1–8）</span>
+      <button type="button" id="close-host-dice-btn" class="w-8 h-8 rounded-xl bg-white/10 text-[#fff8e9] font-bold">✕</button>
+    </div>
+    <div class="my-4 flex flex-col items-center">
+      <div id="host-die-box" class="w-28 h-28 rounded-3xl bg-gradient-to-br from-[#fffdf8] to-[#f3e4c6] border-4 border-[#f4d58a] shadow-xl flex flex-col items-center justify-center">
+        <div id="host-die-emoji" class="text-4xl leading-none">🎄</div>
+        <div id="host-die-num" class="text-3xl font-black text-[#b52d3a] mt-1">?</div>
+      </div>
+      <div id="host-die-msg" class="text-xs font-extrabold text-[#f4d58a] mt-3 min-h-[20px]">按下按鈕隨機抽出號碼</div>
+    </div>
+    <div class="space-y-2">
+      <button type="button" id="roll-host-dice-btn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-[#d83b49] to-[#9c202c] text-white font-black text-sm shadow active:scale-95 transition">
+        🎲 開始擲骰！
+      </button>
+      <button type="button" id="open-rolled-gift-btn" class="hidden w-full py-2.5 rounded-2xl bg-[#f4d58a] text-[#2b1f08] font-black text-xs shadow active:scale-95 transition">
+        🎁 直接查看此號禮物
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 禮物亮牌檢視彈窗（內建點擊暫時遮蔽） -->
+<div id="reveal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+  <div class="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#174836] to-[#0b241a] border-2 border-[#f4d58a] p-4 shadow-2xl modal-pop">
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <div class="flex items-center gap-2">
+        <span id="modal-slot-badge" class="px-3 py-1 rounded-full bg-[#c92a37] text-white font-black text-sm shadow">1 號禮物</span>
+        <button type="button" id="modal-shield-btn" class="px-2.5 py-1 rounded-full bg-[#f4d58a]/20 border border-[#f4d58a]/50 text-[#f4d58a] text-[11px] font-extrabold active:scale-95">
+          🙈 暫時遮蔽
+        </button>
+      </div>
+      <button type="button" id="close-reveal-btn" class="w-8 h-8 rounded-xl bg-white/10 text-[#fff8e9] font-bold">✕</button>
+    </div>
+
+    <!-- 可點擊切換遮蔽的內容區 -->
+    <div id="modal-content-box" class="relative rounded-2xl overflow-hidden bg-[#09271f] border border-[#f4d58a]/40 cursor-pointer select-none">
+      <div id="modal-real-view" class="p-3 text-center">
+        <img id="modal-photo" src="" alt="禮物照片" class="w-full max-h-64 object-contain rounded-xl bg-black/25 mx-auto">
+        <div class="mt-3 text-xs font-bold text-[#c6dad0]">禮物名字</div>
+        <div id="modal-gift-name" class="text-xl font-black text-[#f4d58a] mt-0.5 break-words"></div>
+        <div class="text-[10px] text-[#c6dad0]/75 mt-2">💡 點擊照片區域可瞬間遮蔽防偷窺</div>
+      </div>
+
+      <div id="modal-shield-view" class="hidden min-h-[260px] flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#10382b] to-[#071d16]">
+        <div class="text-5xl mb-2">🙈🎄</div>
+        <div class="text-base font-black text-[#f4d58a]">禮物已暫時遮蔽</div>
+        <div class="text-xs text-[#c6dad0] mt-1">再次點擊此處重新顯示照片與名稱</div>
+      </div>
+    </div>
+
+    <!-- 送禮人（預設遮蔽） -->
+    <div class="mt-3 p-2.5 rounded-2xl bg-[#09271f]/80 border border-[#f4d58a]/25 flex items-center justify-between gap-2">
+      <span class="text-xs font-bold text-[#c6dad0]">🎅 送禮人：</span>
+      <span id="modal-giver-text" class="text-sm font-black text-[#fff8e9]">🔒 尚未揭曉</span>
+      <button type="button" id="reveal-giver-btn" class="px-3 py-1 rounded-xl bg-[#f4d58a] text-[#2b1f08] text-xs font-black active:scale-95">
+        ✨ 揭曉
+      </button>
+    </div>
+
+    <!-- 主持人管理小工具（更改編號 / 刪除） -->
+    <div class="grid grid-cols-2 gap-2 mt-3">
+      <button type="button" id="move-slot-btn" class="py-2 rounded-xl bg-white/10 border border-white/20 text-[#fff8e9] text-xs font-bold active:scale-95">
+        ✏️ 更改編號
+      </button>
+      <button type="button" id="delete-gift-btn" class="py-2 rounded-xl bg-[#b52d3a]/30 border border-[#b52d3a]/60 text-red-200 text-xs font-bold active:scale-95">
+        🗑️ 刪除此禮物
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 更改編號彈窗 -->
+<div id="move-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+  <div class="w-full max-w-xs rounded-3xl bg-gradient-to-b from-[#164432] to-[#0b241a] border border-[#f4d58a] p-5 text-center shadow-2xl modal-pop">
+    <h3 class="text-base font-black text-[#f4d58a]">✏️ 更改禮物編號</h3>
+    <p id="move-desc" class="text-xs text-[#d4e6dc] mt-1.5"></p>
+    <div id="move-slot-grid" class="grid grid-cols-5 gap-2 mt-4"></div>
+    <button type="button" id="move-cancel-btn" class="mt-4 w-full py-2.5 rounded-xl bg-white/10 text-[#fff8e9] text-xs font-extrabold">取消</button>
+  </div>
+</div>
+
+<!-- 自訂確認彈窗 (取代 confirm) -->
+<div id="confirm-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+  <div class="w-full max-w-xs rounded-3xl bg-gradient-to-b from-[#164432] to-[#0b241a] border border-[#f4d58a] p-5 text-center shadow-2xl modal-pop">
+    <div id="confirm-icon" class="text-3xl mb-2">🎁</div>
+    <h3 id="confirm-title" class="text-base font-black text-[#f4d58a]">確認操作</h3>
+    <p id="confirm-desc" class="text-xs text-[#d4e6dc] mt-2 leading-relaxed"></p>
+    <div class="grid grid-cols-2 gap-2.5 mt-5">
+      <button type="button" id="confirm-cancel" class="py-2.5 rounded-xl bg-white/10 text-[#fff8e9] text-xs font-extrabold">先不要</button>
+      <button type="button" id="confirm-ok" class="py-2.5 rounded-xl bg-[#c92a37] text-white text-xs font-extrabold shadow">確定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 雲端連線設定彈窗 (Firebase Realtime Database) -->
+<div id="cloud-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+  <div class="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#164432] to-[#0b241a] border border-[#f4d58a] p-5 shadow-2xl modal-pop">
+    <div class="flex items-center justify-between mb-2">
+      <h3 class="text-base font-black text-[#f4d58a]">☁️ 多機雲端連線設定</h3>
+      <button type="button" id="close-cloud-btn" class="w-8 h-8 rounded-xl bg-white/10 text-[#fff8e9] font-bold">✕</button>
+    </div>
+    <p class="text-xs text-[#d4e6dc] leading-relaxed mb-3">
+      貼上你的 <strong>Firebase Realtime Database</strong> 網址（需設為測試模式或讀寫為 true），設定完成後點「🔗 複製玩家上傳連結」傳到群組，人數與骰子範圍會自動同步給所有玩家！
+    </p>
+    <label for="rtdb-url-input" class="block text-xs font-extrabold text-[#f4d58a] mb-1.5">Firebase Database 網址</label>
+    <input type="url" id="rtdb-url-input" placeholder="https://xxx-default-rtdb.firebaseio.com" class="w-full rounded-xl bg-[#fff8e9] text-[#09271f] font-bold text-xs px-3 py-2.5 outline-none mb-3">
+    <div class="space-y-2">
+      <button type="button" id="save-rtdb-btn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#f7dc8e] to-[#e5be67] text-[#2b1f08] font-black text-xs shadow">
+        ✅ 測試並啟用多機雲端連線
+      </button>
+      <button type="button" id="use-local-btn" class="w-full py-2.5 rounded-xl bg-white/10 text-[#fff8e9] font-bold text-xs">
+        📱 改用本機測試模式
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 浮動提示 Toast -->
+<div id="toast" class="fixed left-1/2 bottom-6 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-full bg-[#09271f]/95 border border-[#f4d58a] text-[#fae4a7] text-xs font-extrabold shadow-xl opacity-0 pointer-events-none transition-all duration-200 whitespace-nowrap"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================
+     共用設定與狀態（支援 2–15 人，與玩家版完全同步）
+     ========================================= */
+  const GIFT_ICONS = ['🎄', '🎁', '🦌', '❄️', '🔔', '⭐', '🍬', '🧦', '⛄', '🎅', '🕯️', '🧣', '🍪', '🎀', '✨'];
+  const MIN_SLOTS = 2;
+  const MAX_SLOTS = 15;
+  const RTDB_URL_KEY = 'xmas_gift_rtdb_url';
+
+  let currentRoom = 'XMAS2026';
+  let maxSlots = 8;
+  let roomGiftsMap = {};
+  let connectionMode = 'local'; // 'rtdb' | 'local'
+  let rtdbBaseUrl = '';
+  let pollTimer = null;
+
+  let activeModalSlot = null;
+  let isModalShielded = false;
+  let isGiverRevealed = false;
+  let hostDiceRolling = false;
+  let lastRolledSlot = null;
+
+  let soundEnabled = true;
+  let bgmEnabled = false;
+  let bgmTimer = null;
+  let bgmStep = 0;
+  let audioCtx = null;
+  let confirmCallback = null;
+  let toastTimer = null;
+
+  /* DOM 參照 */
+  const bgmBtn = document.getElementById('bgm-btn');
+  const soundBtn = document.getElementById('sound-btn');
+  const syncBadge = document.getElementById('sync-badge');
+  const copyPlayerLinkBtn = document.getElementById('copy-player-link-btn');
+  const roomInputEl = document.getElementById('room-input');
+  const switchRoomBtn = document.getElementById('switch-room-btn');
+  const cloudGuideBar = document.getElementById('cloud-guide-bar');
+  const openCloudSetupBtn = document.getElementById('open-cloud-setup-btn');
+
+  const privacyCurtainBtn = document.getElementById('privacy-curtain-btn');
+  const privacyCurtain = document.getElementById('privacy-curtain');
+  const hostDiceBtn = document.getElementById('host-dice-btn');
+  const refreshBtn = document.getElementById('refresh-btn');
+
+  const diceSyncHintEl = document.getElementById('dice-sync-hint');
+  const slotMinusBtn = document.getElementById('slot-minus');
+  const slotPlusBtn = document.getElementById('slot-plus');
+  const hostSlotValEl = document.getElementById('host-slot-val');
+  const presetSlotBtns = document.querySelectorAll('.preset-slot-btn');
+  const uploadedCountEl = document.getElementById('uploaded-count');
+  const totalSlotsTextEl = document.getElementById('total-slots-text');
+  const viewedCountEl = document.getElementById('viewed-count');
+  const hostGiftGrid = document.getElementById('host-gift-grid');
+  const resetViewedBtn = document.getElementById('reset-viewed-btn');
+  const clearRoomBtn = document.getElementById('clear-room-btn');
+
+  // 主持人抽號骰子彈窗
+  const hostDiceModal = document.getElementById('host-dice-modal');
+  const hostDiceTitle = document.getElementById('host-dice-title');
+  const closeHostDiceBtn = document.getElementById('close-host-dice-btn');
+  const hostDieBox = document.getElementById('host-die-box');
+  const hostDieEmoji = document.getElementById('host-die-emoji');
+  const hostDieNum = document.getElementById('host-die-num');
+  const hostDieMsg = document.getElementById('host-die-msg');
+  const rollHostDiceBtn = document.getElementById('roll-host-dice-btn');
+  const openRolledGiftBtn = document.getElementById('open-rolled-gift-btn');
+
+  // 亮牌檢視彈窗
+  const revealModal = document.getElementById('reveal-modal');
+  const modalSlotBadge = document.getElementById('modal-slot-badge');
+  const modalShieldBtn = document.getElementById('modal-shield-btn');
+  const closeRevealBtn = document.getElementById('close-reveal-btn');
+  const modalContentBox = document.getElementById('modal-content-box');
+  const modalRealView = document.getElementById('modal-real-view');
+  const modalShieldView = document.getElementById('modal-shield-view');
+  const modalPhoto = document.getElementById('modal-photo');
+  const modalGiftName = document.getElementById('modal-gift-name');
+  const modalGiverText = document.getElementById('modal-giver-text');
+  const revealGiverBtn = document.getElementById('reveal-giver-btn');
+  const moveSlotBtn = document.getElementById('move-slot-btn');
+  const deleteGiftBtn = document.getElementById('delete-gift-btn');
+
+  // 更改編號、確認與雲端設定彈窗
+  const moveModal = document.getElementById('move-modal');
+  const moveDesc = document.getElementById('move-desc');
+  const moveSlotGrid = document.getElementById('move-slot-grid');
+  const moveCancelBtn = document.getElementById('move-cancel-btn');
+
+  const confirmModal = document.getElementById('confirm-modal');
+  const confirmIcon = document.getElementById('confirm-icon');
+  const confirmTitle = document.getElementById('confirm-title');
+  const confirmDesc = document.getElementById('confirm-desc');
+  const confirmCancel = document.getElementById('confirm-cancel');
+  const confirmOk = document.getElementById('confirm-ok');
+
+  const cloudModal = document.getElementById('cloud-modal');
+  const closeCloudBtn = document.getElementById('close-cloud-btn');
+  const rtdbUrlInput = document.getElementById('rtdb-url-input');
+  const saveRtdbBtn = document.getElementById('save-rtdb-btn');
+  const useLocalBtn = document.getElementById('use-local-btn');
+  const toastEl = document.getElementById('toast');
+
+  /* =========================================
+     Web Audio API 聖誕音效與音樂盒配樂
+     ========================================= */
+  function ensureAudio() {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+
+  function playTone(freq, delay, duration, type, vol) {
+    if (!soundEnabled || !audioCtx) return;
+    try {
+      const now = audioCtx.currentTime + (delay || 0);
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol || 0.08, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch (e) {}
+  }
+
+  function playTap() {
+    ensureAudio();
+    playTone(720, 0, 0.055, 'triangle', 0.06);
+  }
+
+  function playDiceTick(step) {
+    ensureAudio();
+    playTone(520 + (step % 5) * 75, 0, 0.05, 'triangle', 0.07);
+  }
+
+  function playPrivacySwoosh() {
+    ensureAudio();
+    playTone(360, 0, 0.12, 'sine', 0.07);
+    playTone(260, 0.06, 0.15, 'sine', 0.06);
+  }
+
+  function playRevealSparkle() {
+    ensureAudio();
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      playTone(f, i * 0.06, 0.35, 'sine', 0.09);
+    });
+  }
+
+  const BGM_MELODY = [
+    659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0,
+    659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0,
+    698.46, 698.46, 698.46, 698.46, 698.46, 659.25, 659.25, 659.25,
+    659.25, 587.33, 587.33, 659.25, 587.33, 0, 783.99, 0
+  ];
+
+  function toggleBgm() {
+    ensureAudio();
+    bgmEnabled = !bgmEnabled;
+    bgmBtn.textContent = bgmEnabled ? '🎵 配樂 開' : '🎵 配樂 關';
+    bgmBtn.classList.toggle('bg-[#b52d3a]', bgmEnabled);
+    bgmBtn.classList.toggle('text-white', bgmEnabled);
+    if (bgmEnabled) {
+      bgmStep = 0;
+      clearInterval(bgmTimer);
+      bgmTimer = setInterval(() => {
+        if (!bgmEnabled || !audioCtx) return;
+        const freq = BGM_MELODY[bgmStep % BGM_MELODY.length];
+        if (freq > 0) playTone(freq, 0, 0.28, 'sine', 0.04);
+        bgmStep++;
+      }, 280);
+    } else {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
+
+  /* =========================================
+     工具函式
+     ========================================= */
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.remove('opacity-0');
+    toastEl.classList.add('opacity-100');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.classList.remove('opacity-100');
+      toastEl.classList.add('opacity-0');
+    }, 2400);
+  }
+
+  function sanitizeRoom(str) {
+    const clean = String(str || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    return clean || 'XMAS2026';
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function openConfirm(icon, title, desc, okText, onOk) {
+    confirmIcon.textContent = icon || '🎁';
+    confirmTitle.textContent = title;
+    confirmDesc.textContent = desc;
+    confirmOk.textContent = okText || '確定';
+    confirmCallback = onOk;
+    confirmModal.classList.remove('hidden');
+    confirmModal.classList.add('flex');
+  }
+
+  function closeConfirm() {
+    confirmModal.classList.add('hidden');
+    confirmModal.classList.remove('flex');
+    confirmCallback = null;
+  }
+
+  /* =========================================
+     資料同步層（Firebase RTDB + localStorage）
+     ========================================= */
+  function localRoomKey() {
+    return `xmas_gift_room_${currentRoom}`;
+  }
+
+  function updateSyncBadge(mode) {
+    if (mode === 'rtdb') {
+      syncBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>☁️ 雲端同步中';
+      syncBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 active:scale-95 transition';
+      cloudGuideBar.classList.add('hidden');
+    } else {
+      syncBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>📱 本機模式';
+      syncBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-200 border border-amber-400/40 active:scale-95 transition';
+      cloudGuideBar.classList.remove('hidden');
+    }
+  }
+
+  function applyRoomData(data) {
+    const safe = data && typeof data === 'object' ? data : {};
+    const incomingSlots = Number(safe.maxSlots);
+    if (incomingSlots >= MIN_SLOTS && incomingSlots <= MAX_SLOTS) {
+      maxSlots = incomingSlots;
+    }
+    roomGiftsMap = safe.gifts && typeof safe.gifts === 'object' ? safe.gifts : {};
+    renderHostGrid();
+  }
+
+  function loadLocalRoom() {
+    try {
+      const raw = localStorage.getItem(localRoomKey());
+      applyRoomData(raw ? JSON.parse(raw) : { maxSlots: maxSlots, gifts: {} });
+    } catch (e) {
+      applyRoomData({ maxSlots: maxSlots, gifts: {} });
+    }
+  }
+
+  function saveLocalRoom() {
+    try {
+      localStorage.setItem(localRoomKey(), JSON.stringify({
+        maxSlots: maxSlots,
+        gifts: roomGiftsMap,
+        updatedAt: Date.now()
+      }));
+    } catch (e) {}
+  }
+
+  async function fetchRtdbRoom() {
+    if (!rtdbBaseUrl) return;
+    try {
+      const res = await fetch(`${rtdbBaseUrl}/xmas_gift_rooms/${encodeURIComponent(currentRoom)}.json`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (data) {
+        applyRoomData(data);
+      } else {
+        roomGiftsMap = {};
+        renderHostGrid();
+      }
+    } catch (e) {
+      console.warn('RTDB fetch error:', e);
+    }
+  }
+
+  async function persistFullRoom() {
+    saveLocalRoom();
+    if (connectionMode === 'rtdb' && rtdbBaseUrl) {
+      try {
+        await fetch(`${rtdbBaseUrl}/xmas_gift_rooms/${encodeURIComponent(currentRoom)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            maxSlots: maxSlots,
+            gifts: roomGiftsMap,
+            updatedAt: Date.now()
+          })
+        });
+      } catch (e) {
+        showToast('⚠️ 雲端同步失敗，已暫存本機');
+      }
+    }
+  }
+
+  function startPolling() {
+    clearInterval(pollTimer);
+    if (connectionMode === 'rtdb' && rtdbBaseUrl) {
+      fetchRtdbRoom();
+      pollTimer = setInterval(fetchRtdbRoom, 3500);
+    }
+  }
+
+  function initConnection() {
+    const params = new URLSearchParams(window.location.search);
+    const paramRoom = params.get('room');
+    const paramDb = params.get('db');
+    const paramSlots = Number(params.get('slots'));
+
+    if (paramRoom) currentRoom = sanitizeRoom(paramRoom);
+    if (paramSlots >= MIN_SLOTS && paramSlots <= MAX_SLOTS) maxSlots = paramSlots;
+    roomInputEl.value = currentRoom;
+
+    const savedDb = paramDb || localStorage.getItem(RTDB_URL_KEY) || '';
+    if (savedDb && /^https?:\/\//i.test(savedDb)) {
+      rtdbBaseUrl = savedDb.replace(/\/+$/, '');
+      localStorage.setItem(RTDB_URL_KEY, rtdbBaseUrl);
+      rtdbUrlInput.value = rtdbBaseUrl;
+      connectionMode = 'rtdb';
+      updateSyncBadge('rtdb');
+      startPolling();
+    } else {
+      connectionMode = 'local';
+      updateSyncBadge('local');
+      loadLocalRoom();
+    }
+    renderHostGrid();
+  }
+
+  /* =========================================
+     介面渲染（動態 2–15 人格線與骰子連動文字）
+     ========================================= */
+  function renderHostGrid() {
+    let html = '';
+    let uploaded = 0;
+    let viewed = 0;
+
+    for (let i = 1; i <= maxSlots; i++) {
+      const gift = roomGiftsMap[i];
+      const icon = GIFT_ICONS[(i - 1) % GIFT_ICONS.length];
+      if (gift) {
+        uploaded++;
+        if (gift.viewed) viewed++;
+        html += `
+          <button type="button" data-open-slot="${i}" class="relative rounded-2xl p-3.5 text-center border-2 transition active:scale-95 ${
+            gift.viewed
+              ? 'bg-emerald-950/65 border-emerald-400/55 shadow-md'
+              : 'bg-gradient-to-b from-[#b52d3a] to-[#7c1822] border-[#f4d58a] shadow-lg'
+          }">
+            <div class="text-3xl mb-1">${gift.viewed ? '✅' : icon}</div>
+            <div class="text-base font-black text-[#fff8e9]">${i} 號禮物</div>
+            <div class="text-[11px] font-bold mt-1 ${gift.viewed ? 'text-emerald-300' : 'text-[#f4d58a]'}">
+              ${gift.viewed ? '已查看（再看一次）' : '🎁 點擊秘密開箱'}
+            </div>
+          </button>
+        `;
+      } else {
+        html += `
+          <div class="rounded-2xl p-3.5 text-center border-2 border-dashed border-[#f4d58a]/25 bg-[#09271f]/45 opacity-70">
+            <div class="text-2xl mb-1 opacity-50">${icon}</div>
+            <div class="text-sm font-black text-[#c6dad0]">${i} 號</div>
+            <div class="text-[10px] font-bold text-[#c6dad0]/75 mt-1">等待玩家上傳…</div>
+          </div>
+        `;
+      }
+    }
+
+    hostGiftGrid.innerHTML = html;
+    uploadedCountEl.textContent = uploaded;
+    totalSlotsTextEl.textContent = maxSlots;
+    viewedCountEl.textContent = viewed;
+    hostSlotValEl.textContent = `${maxSlots} 人`;
+    diceSyncHintEl.textContent = `🎲 骰子點數自動對應：1–${maxSlots} 號`;
+    hostDiceBtn.textContent = `🎲 抽號 (1–${maxSlots})`;
+    hostDiceTitle.textContent = `🎲 幸運抽號骰（1–${maxSlots}）`;
+
+    slotMinusBtn.disabled = maxSlots <= MIN_SLOTS;
+    slotPlusBtn.disabled = maxSlots >= MAX_SLOTS;
+
+    presetSlotBtns.forEach((btn) => {
+      const val = Number(btn.dataset.presetSlots);
+      const isActive = val === maxSlots;
+      btn.className = isActive
+        ? 'preset-slot-btn py-1.5 rounded-xl text-[11px] font-black border border-white bg-[#f4d58a] text-[#2b1f08] shadow active:scale-95 transition'
+        : 'preset-slot-btn py-1.5 rounded-xl text-[11px] font-extrabold border border-[#f4d58a]/30 bg-white/5 text-[#d4e6dc] active:scale-95 transition';
+    });
+  }
+
+  /* =========================================
+     人數調整（2–15 人）與自動同步
+     ========================================= */
+  async function updatePlayerCount(newCount) {
+    const clamped = Math.min(MAX_SLOTS, Math.max(MIN_SLOTS, newCount));
+    if (clamped === maxSlots) return;
+    maxSlots = clamped;
+    playTap();
+    renderHostGrid();
+    await persistFullRoom();
+    showToast(`👥 已設定為 ${maxSlots} 人，骰子自動切換為 1–${maxSlots}！`);
+  }
+
+  slotMinusBtn.addEventListener('click', () => updatePlayerCount(maxSlots - 1));
+  slotPlusBtn.addEventListener('click', () => updatePlayerCount(maxSlots + 1));
+
+  presetSlotBtns.forEach((btn) => {
+    btn.addEventListener('click', () => updatePlayerCount(Number(btn.dataset.presetSlots)));
+  });
+
+  /* =========================================
+     複製玩家上傳連結（自動帶入房號、人數、資料庫網址）
+     ========================================= */
+  copyPlayerLinkBtn.addEventListener('click', () => {
+    let text = '';
+    const isWebHosted = /^https?:$/i.test(window.location.protocol);
+    if (isWebHosted) {
+      const shareUrl = new URL('gift_player.html', window.location.href);
+      shareUrl.searchParams.set('room', currentRoom);
+      shareUrl.searchParams.set('slots', String(maxSlots));
+      if (connectionMode === 'rtdb' && rtdbBaseUrl) {
+        shareUrl.searchParams.set('db', rtdbBaseUrl);
+      }
+      text = `🎄 聖誕禮物派對（玩家擲骰上傳）\n🏠 派對房號：${currentRoom}（共 ${maxSlots} 人）\n🎲 點連結先擲 1–${maxSlots} 幸運骰抽編號，再直接拍照上傳你的禮物：\n${shareUrl.toString()}`;
+    } else {
+      text = `🎄 聖誕禮物派對\n🏠 派對房號：${currentRoom}（共 ${maxSlots} 人）\n請開啟「gift_player.html」擲 1–${maxSlots} 幸運骰抽編號並上傳禮物照片！`;
+    }
+
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      playTap();
+      showToast(`🔗 已複製 ${maxSlots} 人版「玩家上傳連結」！`);
+    } catch (e) {
+      showToast('⚠️ 複製失敗，請手動分享房號');
+    }
+    document.body.removeChild(ta);
+  });
+
+  /* =========================================
+     主持人 1–N 幸運抽號骰子
+     ========================================= */
+  hostDiceBtn.addEventListener('click', () => {
+    playTap();
+    lastRolledSlot = null;
+    hostDieEmoji.textContent = '🎄';
+    hostDieNum.textContent = '?';
+    hostDieMsg.textContent = `目前共 ${maxSlots} 人，按下開始擲 1–${maxSlots} 骰！`;
+    openRolledGiftBtn.classList.add('hidden');
+    hostDiceModal.classList.remove('hidden');
+    hostDiceModal.classList.add('flex');
+  });
+
+  closeHostDiceBtn.addEventListener('click', () => {
+    hostDiceModal.classList.add('hidden');
+    hostDiceModal.classList.remove('flex');
+  });
+
+  rollHostDiceBtn.addEventListener('click', () => {
+    if (hostDiceRolling) return;
+    hostDiceRolling = true;
+    rollHostDiceBtn.disabled = true;
+    openRolledGiftBtn.classList.add('hidden');
+    hostDieMsg.textContent = '✨ 幸運骰轉動中…';
+    hostDieBox.classList.add('dice-rolling');
+
+    // 優先從「已上傳且尚未查看」的號碼中抽選；若無則從 1~maxSlots 全數隨機抽
+    const unviewedUploaded = [];
+    for (let i = 1; i <= maxSlots; i++) {
+      if (roomGiftsMap[i] && !roomGiftsMap[i].viewed) unviewedUploaded.push(i);
+    }
+
+    let ticks = 0;
+    const timer = setInterval(() => {
+      ticks++;
+      const temp = Math.floor(Math.random() * maxSlots) + 1;
+      hostDieNum.textContent = temp;
+      hostDieEmoji.textContent = GIFT_ICONS[(temp - 1) % GIFT_ICONS.length];
+      playDiceTick(ticks);
+
+      if (ticks >= 12) {
+        clearInterval(timer);
+        hostDieBox.classList.remove('dice-rolling');
+        const finalNum = unviewedUploaded.length > 0
+          ? unviewedUploaded[Math.floor(Math.random() * unviewedUploaded.length)]
+          : Math.floor(Math.random() * maxSlots) + 1;
+
+        lastRolledSlot = finalNum;
+        const icon = GIFT_ICONS[(finalNum - 1) % GIFT_ICONS.length];
+        hostDieNum.textContent = finalNum;
+        hostDieEmoji.textContent = icon;
+        playRevealSparkle();
+
+        if (roomGiftsMap[finalNum]) {
+          hostDieMsg.textContent = `🎉 抽到【${finalNum} 號】${icon}！已收到禮物`;
+          openRolledGiftBtn.textContent = `🎁 直接查看 ${finalNum} 號禮物`;
+          openRolledGiftBtn.classList.remove('hidden');
+        } else {
+          hostDieMsg.textContent = `🎉 抽到【${finalNum} 號】${icon}（此號碼尚未上傳禮物）`;
+        }
+
+        hostDiceRolling = false;
+        rollHostDiceBtn.disabled = false;
+      }
+    }, 60);
+  });
+
+  openRolledGiftBtn.addEventListener('click', () => {
+    if (!lastRolledSlot || !roomGiftsMap[lastRolledSlot]) return;
+    hostDiceModal.classList.add('hidden');
+    hostDiceModal.classList.remove('flex');
+    openGiftReveal(lastRolledSlot);
+  });
+
+  /* =========================================
+     亮牌檢視、防偷窺遮蔽與更改編號
+     ========================================= */
+  async function openGiftReveal(slot) {
+    const gift = roomGiftsMap[slot];
+    if (!gift) return;
+    activeModalSlot = slot;
+    isModalShielded = false;
+    isGiverRevealed = false;
+
+    gift.viewed = true;
+    renderHostGrid();
+    persistFullRoom();
+
+    modalSlotBadge.textContent = `${slot} 號禮物 ${GIFT_ICONS[(slot - 1) % GIFT_ICONS.length]}`;
+    modalPhoto.src = gift.photo || '';
+    modalGiftName.textContent = gift.name || '未命名禮物';
+    updateModalShieldUI();
+
+    playRevealSparkle();
+    revealModal.classList.remove('hidden');
+    revealModal.classList.add('flex');
+  }
+
+  function updateGiverUI() {
+    const gift = roomGiftsMap[activeModalSlot];
+    if (isGiverRevealed && !isModalShielded && gift) {
+      modalGiverText.textContent = gift.giver ? `🎅 ${gift.giver}` : '🎅 神秘聖誕老人（未填寫）';
+      revealGiverBtn.textContent = '🙈 隱藏';
+      revealGiverBtn.className = 'px-3 py-1 rounded-xl bg-white/15 border border-[#f4d58a]/40 text-[#f4d58a] text-xs font-black active:scale-95';
+    } else {
+      modalGiverText.textContent = '🔒 已隱藏';
+      revealGiverBtn.textContent = '✨ 揭曉';
+      revealGiverBtn.className = 'px-3 py-1 rounded-xl bg-[#f4d58a] text-[#2b1f08] text-xs font-black active:scale-95';
+    }
+  }
+
+  function updateModalShieldUI() {
+    modalRealView.classList.toggle('hidden', isModalShielded);
+    modalShieldView.classList.toggle('hidden', !isModalShielded);
+    modalShieldView.classList.toggle('flex', isModalShielded);
+    modalShieldBtn.textContent = isModalShielded ? '👁️ 顯示內容' : '🙈 暫時遮蔽';
+    if (isModalShielded) {
+      isGiverRevealed = false;
+    }
+    updateGiverUI();
+  }
+
+  function updateModalShieldUI() {
+    modalRealView.classList.toggle('hidden', isModalShielded);
+    modalShieldView.classList.toggle('hidden', !isModalShielded);
+    modalShieldView.classList.toggle('flex', isModalShielded);
+    modalShieldBtn.textContent = isModalShielded ? '👁️ 顯示內容' : '🙈 暫時遮蔽';
+  }
+
+  hostGiftGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-open-slot]');
+    if (!btn) return;
+    const slot = Number(btn.dataset.openSlot);
+    playTap();
+    openConfirm(
+      '👀',
+      `確定要查看「${slot} 號禮物」嗎？`,
+      '請確認周圍沒有玩家在偷看螢幕，開啟後點擊照片可隨時遮蔽。',
+      '確認查看',
+      () => openGiftReveal(slot)
+    );
+  });
+
+  modalShieldBtn.addEventListener('click', () => {
+    isModalShielded = !isModalShielded;
+    playPrivacySwoosh();
+    updateModalShieldUI();
+  });
+
+  modalContentBox.addEventListener('click', () => {
+    isModalShielded = !isModalShielded;
+    playPrivacySwoosh();
+    updateModalShieldUI();
+  });
+
+  revealGiverBtn.addEventListener('click', () => {
+    const gift = roomGiftsMap[activeModalSlot];
+    if (!gift) return;
+    if (isModalShielded) {
+      showToast('🙈 目前為遮蔽狀態，請先顯示內容再揭曉送禮人');
+      return;
+    }
+    isGiverRevealed = !isGiverRevealed;
+    if (isGiverRevealed) {
+      playRevealSparkle();
+    } else {
+      playPrivacySwoosh();
+    }
+    updateGiverUI();
+  });
+
+  closeRevealBtn.addEventListener('click', () => {
+    revealModal.classList.add('hidden');
+    revealModal.classList.remove('flex');
+    activeModalSlot = null;
+  });
+
+  moveSlotBtn.addEventListener('click', () => {
+    if (!activeModalSlot) return;
+    playTap();
+    moveDesc.textContent = `將「${activeModalSlot} 號」禮物移動或交換至其他編號（1–${maxSlots}）：`;
+    let html = '';
+    for (let i = 1; i <= maxSlots; i++) {
+      const isCurrent = i === activeModalSlot;
+      const occupied = Boolean(roomGiftsMap[i]);
+      html += `
+        <button type="button" data-move-to="${i}" ${isCurrent ? 'disabled' : ''} class="py-2 rounded-xl text-xs font-black border transition ${
+          isCurrent
+            ? 'bg-[#f4d58a] text-[#2b1f08] border-white opacity-60'
+            : occupied
+              ? 'bg-[#b52d3a]/70 text-white border-[#f4d58a]/40 active:scale-95'
+              : 'bg-[#09271f] text-[#d4e6dc] border-[#f4d58a]/30 active:scale-95'
+        }">
+          ${i}${occupied && !isCurrent ? '⇄' : ''}
+        </button>
+      `;
+    }
+    moveSlotGrid.innerHTML = html;
+    moveModal.classList.remove('hidden');
+    moveModal.classList.add('flex');
+  });
+
+  moveSlotGrid.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-move-to]');
+    if (!btn || !activeModalSlot) return;
+    const target = Number(btn.dataset.moveTo);
+    const currentGift = roomGiftsMap[activeModalSlot];
+    const targetGift = roomGiftsMap[target];
+
+    if (targetGift) {
+      roomGiftsMap[activeModalSlot] = targetGift;
+      roomGiftsMap[target] = currentGift;
+    } else {
+      roomGiftsMap[target] = currentGift;
+      delete roomGiftsMap[activeModalSlot];
+    }
+
+    moveModal.classList.add('hidden');
+    moveModal.classList.remove('flex');
+    revealModal.classList.add('hidden');
+    revealModal.classList.remove('flex');
+    activeModalSlot = null;
+
+    playTap();
+    renderHostGrid();
+    await persistFullRoom();
+    showToast(`✏️ 已更新編號至 ${target} 號！`);
+  });
+
+  moveCancelBtn.addEventListener('click', () => {
+    moveModal.classList.add('hidden');
+    moveModal.classList.remove('flex');
+  });
+
+  deleteGiftBtn.addEventListener('click', () => {
+    if (!activeModalSlot) return;
+    const slotToDelete = activeModalSlot;
+    openConfirm(
+      '🗑️',
+      `確定刪除「${slotToDelete} 號禮物」？`,
+      '刪除後該號碼會恢復為空位，玩家需重新上傳。',
+      '確定刪除',
+      async () => {
+        delete roomGiftsMap[slotToDelete];
+        revealModal.classList.add('hidden');
+        revealModal.classList.remove('flex');
+        activeModalSlot = null;
+        renderHostGrid();
+        await persistFullRoom();
+        showToast(`🗑️ 已刪除 ${slotToDelete} 號禮物`);
+      }
+    );
+  });
+
+  /* =========================================
+     房間管理、布幕、音效與雲端設定事件
+     ========================================= */
+  privacyCurtainBtn.addEventListener('click', () => {
+    playPrivacySwoosh();
+    privacyCurtain.classList.remove('hidden');
+    privacyCurtain.classList.add('flex');
+  });
+
+  privacyCurtain.addEventListener('click', () => {
+    playTap();
+    privacyCurtain.classList.add('hidden');
+    privacyCurtain.classList.remove('flex');
+  });
+
+  refreshBtn.addEventListener('click', async () => {
+    playTap();
+    if (connectionMode === 'rtdb') {
+      await fetchRtdbRoom();
+      showToast('🔄 已更新最新雲端禮物狀態');
+    } else {
+      loadLocalRoom();
+      showToast('🔄 已重新讀取本機資料');
+    }
+  });
+
+  switchRoomBtn.addEventListener('click', () => {
+    currentRoom = sanitizeRoom(roomInputEl.value);
+    roomInputEl.value = currentRoom;
+    playTap();
+    if (connectionMode === 'rtdb') {
+      startPolling();
+    } else {
+      loadLocalRoom();
+    }
+    showToast(`🏠 已切換至派對房間：${currentRoom}`);
+  });
+
+  resetViewedBtn.addEventListener('click', () => {
+    openConfirm('🔄', '重設所有「已查看」狀態？', '這不會刪除任何禮物照片，只會把所有禮物恢復成未開箱包裝。', '確定重設', async () => {
+      Object.keys(roomGiftsMap).forEach((k) => {
+        if (roomGiftsMap[k]) roomGiftsMap[k].viewed = false;
+      });
+      renderHostGrid();
+      await persistFullRoom();
+      showToast('🔄 所有禮物已重新包裝！');
+    });
+  });
+
+  clearRoomBtn.addEventListener('click', () => {
+    openConfirm('🗑️', '確定清空整個房間？', `將會刪除房間「${currentRoom}」內所有已上傳的禮物資料，無法復原。`, '確定清空', async () => {
+      roomGiftsMap = {};
+      renderHostGrid();
+      await persistFullRoom();
+      showToast('🗑️ 房間資料已清空');
+    });
+  });
+
+  confirmCancel.addEventListener('click', closeConfirm);
+  confirmOk.addEventListener('click', () => {
+    const cb = confirmCallback;
+    closeConfirm();
+    if (cb) cb();
+  });
+
+  function openCloudModal() {
+    rtdbUrlInput.value = rtdbBaseUrl;
+    cloudModal.classList.remove('hidden');
+    cloudModal.classList.add('flex');
+  }
+  function closeCloudModal() {
+    cloudModal.classList.add('hidden');
+    cloudModal.classList.remove('flex');
+  }
+
+  syncBadge.addEventListener('click', openCloudModal);
+  openCloudSetupBtn.addEventListener('click', openCloudModal);
+  closeCloudBtn.addEventListener('click', closeCloudModal);
+
+  saveRtdbBtn.addEventListener('click', async () => {
+    const raw = rtdbUrlInput.value.trim().replace(/\/+$/, '');
+    if (!/^https:\/\/.+/.test(raw)) {
+      showToast('⚠️ 請輸入正確的 https:// Firebase 網址');
+      return;
+    }
+    saveRtdbBtn.disabled = true;
+    saveRtdbBtn.textContent = '⏳ 連線測試中…';
+    try {
+      const testRes = await fetch(`${raw}/xmas_gift_rooms/${encodeURIComponent(currentRoom)}.json`);
+      if (!testRes.ok) throw new Error('HTTP ' + testRes.status);
+      rtdbBaseUrl = raw;
+      localStorage.setItem(RTDB_URL_KEY, rtdbBaseUrl);
+      connectionMode = 'rtdb';
+      updateSyncBadge('rtdb');
+      await persistFullRoom();
+      startPolling();
+      closeCloudModal();
+      playRevealSparkle();
+      showToast('☁️ 雲端連線成功！快複製玩家連結分享吧');
+    } catch (e) {
+      showToast('❌ 連線失敗，請確認網址與 Rules 讀寫權限');
+    } finally {
+      saveRtdbBtn.disabled = false;
+      saveRtdbBtn.textContent = '✅ 測試並啟用多機雲端連線';
+    }
+  });
+
+  useLocalBtn.addEventListener('click', () => {
+    clearInterval(pollTimer);
+    connectionMode = 'local';
+    rtdbBaseUrl = '';
+    localStorage.removeItem(RTDB_URL_KEY);
+    updateSyncBadge('local');
+    loadLocalRoom();
+    closeCloudModal();
+    showToast('📱 已切換為本機測試模式');
+  });
+
+  bgmBtn.addEventListener('click', toggleBgm);
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+    if (soundEnabled) playTap();
+  });
+
+  /* =========================================
+     背景飄雪 Canvas 動畫
+     ========================================= */
+  const canvas = document.getElementById('snow-canvas');
+  const ctx = canvas ? canvas.getContext('2d') : null;
+  let sw = 0, sh = 0, flakes = [];
+
+  function initSnow() {
+    if (!canvas) return;
+    sw = canvas.width = window.innerWidth;
+    sh = canvas.height = window.innerHeight;
+    if (flakes.length === 0) {
+      const count = Math.min(48, Math.floor((sw * sh) / 15000) + 18);
+      for (let i = 0; i < count; i++) {
+        flakes.push({
+          x: Math.random() * sw,
+          y: Math.random() * sh,
+          r: Math.random() * 2.4 + 1,
+          vy: Math.random() * 0.6 + 0.25,
+          vx: (Math.random() - 0.5) * 0.35,
+          a: Math.random() * 0.45 + 0.2
+        });
+      }
+    }
+  }
+
+  function animateSnow() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, sw, sh);
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
+      f.y += f.vy;
+      f.x += f.vx + Math.sin(f.y * 0.015) * 0.2;
+      if (f.y > sh + 6) { f.y = -6; f.x = Math.random() * sw; }
+      if (f.x > sw + 6) f.x = -6;
+      if (f.x < -6) f.x = sw + 6;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 248, 233, ${f.a})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(animateSnow);
+  }
+
+  window.addEventListener('resize', initSnow);
+  window.onload = function () {
+    initSnow();
+    animateSnow();
+    initConnection();
+  };
+})();
+</script>
+</body>
+</html>
